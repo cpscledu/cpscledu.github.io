@@ -812,6 +812,36 @@
             }
         }
 
+        function formatExcelDate(value) {
+            if (value === null || value === undefined || value === '') return '';
+
+            let date;
+            if (value instanceof Date) {
+                date = value;
+            } else {
+                const text = String(value).trim();
+                if (!text) return '';
+                if (/^\d+(?:\.\d+)?$/.test(text)) {
+                    const serial = Number(text);
+                    if (!Number.isFinite(serial) || serial < 0 || serial > 2958465) return text;
+                    date = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000);
+                } else {
+                    const dayFirst = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                    if (dayFirst) {
+                        date = new Date(Date.UTC(Number(dayFirst[3]), Number(dayFirst[2]) - 1, Number(dayFirst[1])));
+                        if (date.getUTCDate() !== Number(dayFirst[1]) || date.getUTCMonth() !== Number(dayFirst[2]) - 1) return text;
+                    } else {
+                        date = new Date(text);
+                    }
+                }
+            }
+
+            if (Number.isNaN(date.getTime())) return String(value);
+            const day = String(date.getUTCDate()).padStart(2, '0');
+            const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+            return `${day}/${month}/${date.getUTCFullYear()}`;
+        }
+
         // ================= ১. ফায়ারবেস আসল অথেন্টিকেশন ও লাইভ সিঙ্ক =================
         async function initFirebaseSync() {
             try {
@@ -1101,7 +1131,7 @@
                             group: (row['Group'] || row['Class'] || 'Science').toString().trim(),
                             board: row['Board'] || 'Dinajpur',
                             gpa: gpaVal,
-                            pubDate: row['Publication Date'] || row['Date'] || '10 August 2026'
+                            pubDate: formatExcelDate(row['Publication Date'] || row['Date'] || '10 August 2026')
                         };
                     });
 
@@ -1189,7 +1219,7 @@
             document.getElementById('inpGroup').value = s.group || '';
             document.getElementById('inpBoard').value = s.board || 'Dinajpur';
             document.getElementById('inpGpa').value = s.gpa || '5.00';
-            document.getElementById('inpPubDate').value = s.pubDate || '10 August 2026';
+            document.getElementById('inpPubDate').value = formatExcelDate(s.pubDate || '10 August 2026');
 
             switchCPSCLSubSection('preview');
         }
@@ -1231,7 +1261,7 @@
             setTxt('prevGroup', val('inpGroup'));
             setTxt('prevBoard', val('inpBoard'));
             setTxt('prevGpa', val('inpGpa'));
-            setTxt('prevPubDate', val('inpPubDate'));
+            setTxt('prevPubDate', formatExcelDate(val('inpPubDate')));
 
             setTxt('prevRelation', isMale ? "son of" : "daughter of");
             setTxt('prevPronoun', isMale ? "He" : "She");
@@ -1295,7 +1325,7 @@
                 group: document.getElementById('inpGroup').value,
                 board: document.getElementById('inpBoard').value,
                 gpa: document.getElementById('inpGpa').value,
-                pubDate: document.getElementById('inpPubDate').value
+                pubDate: formatExcelDate(document.getElementById('inpPubDate').value)
             };
 
             const existingIdx = studentDatabase.findIndex(s => s.roll === studentObj.roll && s.template === selectedTpl);
